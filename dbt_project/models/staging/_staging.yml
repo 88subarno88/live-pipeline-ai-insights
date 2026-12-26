@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_coingecko__coin_markets
+    description: Daily market snapshot, one row per coin per day (latest load of the day).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [coin_id, obs_date]
+    columns:
+      - name: coin_id
+        data_tests: [not_null]
+      - name: obs_date
+        data_tests: [not_null]
+      - name: price_usd
+        data_tests: [non_negative]
+      - name: market_cap_usd
+        data_tests: [non_negative]
+      - name: volume_24h_usd
+        data_tests: [non_negative]
+
+  - name: stg_coingecko__global_market
+    description: Whole-market totals, one row per day.
+    columns:
+      - name: obs_date
+        data_tests: [not_null, unique]
+      - name: btc_dominance_pct
+        data_tests:
+          - in_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: stg_coingecko__coin_categories
+    description: Current membership of tracked categories.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [category_id, coin_id]
+    columns:
+      - name: category_id
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [stablecoins, real-world-assets-rwa, meme-token, artificial-intelligence, decentralized-finance-defi, layer-1]
+
+  - name: stg_coingecko__coin_history
+    description: Backfilled daily history, one row per coin per day (earliest point of the UTC day).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [coin_id, obs_date]
+    columns:
+      - name: price_usd
+        data_tests: [non_negative]
+      - name: volume_24h_usd
+        data_tests: [non_negative]

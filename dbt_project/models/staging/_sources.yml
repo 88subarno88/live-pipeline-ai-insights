@@ -1,0 +1,45 @@
+version: 2
+
+sources:
+  - name: coingecko
+    description: >
+      Raw, append-only CoinGecko pulls. Each scheduled run writes a new parquet
+      file (data/raw/...); ingest/load_raw.py loads all files into the raw schema.
+    schema: raw
+    loaded_at_field: _loaded_at
+    tables:
+      - name: coin_markets
+        description: Daily snapshot of the top 250 coins by market cap (/coins/markets).
+        freshness:
+          warn_after: {count: 26, period: hour}
+          error_after: {count: 50, period: hour}
+        columns:
+          - name: id
+            data_tests: [not_null]
+          - name: _loaded_at
+            data_tests: [not_null]
+
+      - name: global_market
+        description: Whole-market totals (/global), one row per pull.
+        freshness:
+          warn_after: {count: 26, period: hour}
+          error_after: {count: 50, period: hour}
+        columns:
+          - name: _loaded_at
+            data_tests: [not_null]
+
+      - name: coin_categories
+        description: Coin membership of a few tracked categories, one row per (category, coin) per pull.
+        columns:
+          - name: coin_id
+            data_tests: [not_null]
+
+      - name: coin_history
+        description: >
+          One-off backfill of daily price / market cap / volume history for the
+          top coins (/coins/{id}/market_chart). Not refreshed daily, so no freshness check.
+        columns:
+          - name: coin_id
+            data_tests: [not_null]
+          - name: ts_ms
+            data_tests: [not_null]

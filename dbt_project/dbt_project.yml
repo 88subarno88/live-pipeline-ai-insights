@@ -1,0 +1,31 @@
+name: crypto_pipeline
+version: "1.0.0"
+config-version: 2
+profile: crypto_pipeline
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, logs]
+
+models:
+  crypto_pipeline:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+vars:
+  # Anomaly rule: log-volume z-score vs the previous N observations,
+  # plus practical filters so steady or illiquid coins don't flood alerts.
+  anomaly_window: 28
+  anomaly_min_history: 14
+  anomaly_z_threshold: 3.0
+  anomaly_min_ratio: 3.0              # spike >= 3x median, drop <= 1/3 of median
+  anomaly_min_baseline_usd: 1000000   # ignore coins that normally trade < $1M/day

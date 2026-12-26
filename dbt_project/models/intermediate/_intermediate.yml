@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: int_coin_daily__unioned
+    description: Snapshot rows plus backfilled history rows, one row per coin per day.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [coin_id, obs_date]
+    columns:
+      - name: data_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [snapshot, history]
