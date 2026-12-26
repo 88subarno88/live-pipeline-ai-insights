@@ -28,7 +28,7 @@ def main() -> None:
                    regexp_extract(filename, 'data/raw/.*') as _source_file
             from read_parquet([{file_list}], union_by_name = true, filename = true)
         """)
-        n = con.execute(f"select count(*) from raw.{table}").fetchone()[0]
+        n = con.execute(f"select count(*) from raw.{table}").fetchall()[0][0]
         print(f"  raw.{table}: {n:,} rows from {len(files)} files")
     con.close()
 

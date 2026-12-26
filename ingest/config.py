@@ -15,6 +15,7 @@ TOP_N = 250
 # Order = priority when a coin belongs to more than one tracked category.
 CATEGORIES = [
     "stablecoins",
+    "real-world-assets-rwa",
     "meme-token",
     "artificial-intelligence",
     "decentralized-finance-defi",

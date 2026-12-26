@@ -57,11 +57,17 @@ def pull_global(loaded_at) -> None:
 def pull_categories(loaded_at) -> None:
     frames = []
     for cat in CATEGORIES:
-        rows = coingecko.get(
-            "/coins/markets",
-            {"vs_currency": VS_CURRENCY, "category": cat, "order": "market_cap_desc",
-             "per_page": 250, "page": 1, "sparkline": "false"},
-        )
+        try:
+            rows = coingecko.get(
+                "/coins/markets",
+                {"vs_currency": VS_CURRENCY, "category": cat, "order": "market_cap_desc",
+                 "per_page": 250, "page": 1, "sparkline": "false"},
+            )
+        except Exception as exc:
+            # Tags are nice-to-have: a renamed category must not stop the
+            # daily load. The missing tag shows up as sector = 'other'.
+            print(f"  category {cat}: FAILED ({exc}), skipped")
+            continue
         frames.append(pd.DataFrame({
             "category_id": pd.Series([cat] * len(rows), dtype="string"),
             "coin_id": pd.Series([r["id"] for r in rows], dtype="string"),
