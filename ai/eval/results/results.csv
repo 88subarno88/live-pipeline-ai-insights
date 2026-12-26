@@ -1,0 +1,845 @@
+id,difficulty,question,outcome_first_try,detail_first_try,outcome,detail,attempts,seconds,pred_sql,first_sql,gold_sql
+q01,easy,What is the latest date in the data?,correct,,correct,,1,0.66,SELECT MAX(obs_date) AS latest_date FROM marts.fct_coin_daily;,SELECT MAX(obs_date) AS latest_date FROM marts.fct_coin_daily;,select max(obs_date) as latest_date from marts.fct_coin_daily
+q02,easy,How many coins are in the coin dimension?,correct,,correct,,1,0.51,SELECT COUNT(*) AS num_coins FROM marts.dim_coin;,SELECT COUNT(*) AS num_coins FROM marts.dim_coin;,select count(*) as n_coins from marts.dim_coin
+q03,easy,How many coins are stablecoins?,correct,,correct,,1,0.7,"SELECT COUNT(*) AS num_stablecoins
+FROM marts.dim_coin
+WHERE is_stablecoin;","SELECT COUNT(*) AS num_stablecoins
+FROM marts.dim_coin
+WHERE is_stablecoin;",select count(*) as n_stablecoins from marts.dim_coin where is_stablecoin
+q04,easy,"List the 5 largest coins by latest market cap rank, with their rank.",correct,,correct,,1,1.27,"SELECT 
+    d.coin_name AS coin_name,
+    d.latest_market_cap_rank AS rank
+FROM 
+    marts.dim_coin d
+ORDER BY 
+    d.latest_market_cap_rank ASC
+LIMIT 5;","SELECT 
+    d.coin_name AS coin_name,
+    d.latest_market_cap_rank AS rank
+FROM 
+    marts.dim_coin d
+ORDER BY 
+    d.latest_market_cap_rank ASC
+LIMIT 5;","select coin_name, latest_market_cap_rank
+from marts.dim_coin
+where latest_market_cap_rank is not null
+order by latest_market_cap_rank
+limit 5"
+q05,easy,What was Bitcoin's price on the latest day?,correct,,correct,,1,1.74,"SELECT f.price_usd AS bitcoin_price_latest
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Bitcoin'
+AND f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","SELECT f.price_usd AS bitcoin_price_latest
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Bitcoin'
+AND f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","select price_usd from marts.fct_coin_daily
+where coin_id = 'bitcoin'
+  and obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q06,easy,What was BTC dominance on the latest day?,correct,,correct,,1,0.96,"SELECT btc_dominance_pct AS btc_dominance_latest
+FROM marts.fct_market_daily
+ORDER BY obs_date DESC
+LIMIT 1;","SELECT btc_dominance_pct AS btc_dominance_latest
+FROM marts.fct_market_daily
+ORDER BY obs_date DESC
+LIMIT 1;","select btc_dominance_pct from marts.fct_market_daily
+where obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q07,easy,How many coins are in each sector?,correct,,correct,,1,0.68,"SELECT sector, COUNT(*) AS num_coins
+FROM marts.dim_coin
+GROUP BY sector;","SELECT sector, COUNT(*) AS num_coins
+FROM marts.dim_coin
+GROUP BY sector;","select sector, count(*) as n_coins from marts.dim_coin group by sector"
+q08,easy,What was the total global crypto market cap on the latest day?,correct,,correct,,1,0.93,"SELECT global_market_cap_usd AS total_global_market_cap
+FROM marts.fct_market_daily
+ORDER BY obs_date DESC
+LIMIT 1;","SELECT global_market_cap_usd AS total_global_market_cap
+FROM marts.fct_market_daily
+ORDER BY obs_date DESC
+LIMIT 1;","select global_market_cap_usd from marts.fct_market_daily
+where obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q09,easy,Which coins have no maximum supply cap? Give the count.,correct,,correct,,1,0.7,"SELECT COUNT(*) AS count_no_max_supply
+FROM marts.dim_coin
+WHERE max_supply IS NULL;","SELECT COUNT(*) AS count_no_max_supply
+FROM marts.dim_coin
+WHERE max_supply IS NULL;",select count(*) as n_uncapped from marts.dim_coin where max_supply is null
+q10,easy,What is Ethereum's all-time-high price?,wrong_result,row count 180 vs gold 1,wrong_result,row count 180 vs gold 1,1,1.38,"SELECT d.ath_usd AS eth_ath_usd
+FROM marts.dim_coin d
+JOIN marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Ethereum';","SELECT d.ath_usd AS eth_ath_usd
+FROM marts.dim_coin d
+JOIN marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Ethereum';",select ath_usd from marts.dim_coin where coin_id = 'ethereum'
+q11,medium,Which 5 coins had the highest 24h trading volume on the latest day?,correct,,correct,,1,2.45,"SELECT 
+    d.coin_name,
+    d.symbol,
+    f.volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.volume_24h_usd DESC
+LIMIT 5;","SELECT 
+    d.coin_name,
+    d.symbol,
+    f.volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.volume_24h_usd DESC
+LIMIT 5;","select d.coin_name
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+order by f.volume_24h_usd desc
+limit 5"
+q12,medium,Which 5 non-stablecoins had the highest 24h volume on the latest day?,correct,,correct,,1,2.7,"SELECT 
+    d.coin_name,
+    d.symbol,
+    f.volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+    AND d.is_stablecoin = FALSE
+ORDER BY 
+    f.volume_24h_usd DESC
+LIMIT 5;","SELECT 
+    d.coin_name,
+    d.symbol,
+    f.volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+    AND d.is_stablecoin = FALSE
+ORDER BY 
+    f.volume_24h_usd DESC
+LIMIT 5;","select d.coin_name
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+  and not d.is_stablecoin
+order by f.volume_24h_usd desc
+limit 5"
+q13,medium,"Which coin had the biggest 1-day price gain on the latest day, and how much?",correct,,correct,,1,2.29,"SELECT 
+    d.coin_name,
+    f.return_1d AS price_gain_fraction
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.return_1d DESC
+LIMIT 1;","SELECT 
+    d.coin_name,
+    f.return_1d AS price_gain_fraction
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.return_1d DESC
+LIMIT 1;","select d.coin_name, f.return_1d
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+  and f.return_1d is not null
+order by f.return_1d desc
+limit 1"
+q14,medium,Show the 3 worst performing coins over the last 7 days as of the latest day.,correct,,correct,,1,2.42,"SELECT 
+    d.coin_name,
+    d.symbol,
+    f.return_7d AS return_7d
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.return_7d ASC
+LIMIT 3;","SELECT 
+    d.coin_name,
+    d.symbol,
+    f.return_7d AS return_7d
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    f.return_7d ASC
+LIMIT 3;","select d.coin_name
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+  and f.return_7d is not null
+order by f.return_7d asc
+limit 3"
+q15,medium,What was the total 24h volume per sector on the latest day?,correct,,correct,,1,2.4,"SELECT 
+    d.sector, 
+    SUM(f.volume_24h_usd) AS total_volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+GROUP BY 
+    d.sector;","SELECT 
+    d.sector, 
+    SUM(f.volume_24h_usd) AS total_volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+GROUP BY 
+    d.sector;","select d.sector, sum(f.volume_24h_usd) as total_volume_usd
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+group by d.sector"
+q16,medium,What was Bitcoin's average daily price over the last 30 days of data?,wrong_result,values differ,wrong_result,values differ,1,1.54,"SELECT AVG(price_usd) AS avg_price_usd
+FROM marts.fct_coin_daily
+WHERE coin_id = 'bitcoin'
+  AND obs_date >= (SELECT MAX(obs_date) - INTERVAL '30 days' FROM marts.fct_coin_daily);","SELECT AVG(price_usd) AS avg_price_usd
+FROM marts.fct_coin_daily
+WHERE coin_id = 'bitcoin'
+  AND obs_date >= (SELECT MAX(obs_date) - INTERVAL '30 days' FROM marts.fct_coin_daily);","select avg(price_usd) as avg_price_usd
+from marts.fct_coin_daily
+where coin_id = 'bitcoin'
+  and obs_date > (select max(obs_date) from marts.fct_coin_daily) - 30"
+q17,medium,On how many days did Bitcoin's price go up?,correct,,correct,,1,1.49,"SELECT COUNT(*) AS days_price_grew
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Bitcoin' AND f.return_1d > 0;","SELECT COUNT(*) AS days_price_grew
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.coin_name = 'Bitcoin' AND f.return_1d > 0;",select count(*) as up_days from marts.fct_coin_daily where coin_id = 'bitcoin' and return_1d > 0
+q18,medium,"What was the highest price Solana reached in the data, and on which day?",exec_error,"Binder Error: column ""obs_date"" must appear in the GROUP BY clause or must be part of an aggregate function.",exec_error,"Binder Error: column ""obs_date"" must appear in the GROUP BY clause or must be part of an aggregate function.",2,1.93,"SELECT MAX(price_usd) AS highest_price, obs_date AS date
+FROM marts.fct_coin_daily
+WHERE coin_id = 'solana';","SELECT MAX(price_usd) AS highest_price, obs_date AS date
+FROM marts.fct_coin_daily
+WHERE coin_id = 'solana';","select obs_date, price_usd
+from marts.fct_coin_daily
+where coin_id = 'solana'
+order by price_usd desc
+limit 1"
+q19,medium,"How many volume anomalies were flagged for coins in total, split by spike and drop?",correct,,correct,,1,1.26,"SELECT 
+    direction AS anomaly_type,
+    COUNT(*) AS anomaly_count
+FROM 
+    marts.fct_volume_anomalies
+WHERE 
+    entity_type = 'coin'
+GROUP BY 
+    direction;","SELECT 
+    direction AS anomaly_type,
+    COUNT(*) AS anomaly_count
+FROM 
+    marts.fct_volume_anomalies
+WHERE 
+    entity_type = 'coin'
+GROUP BY 
+    direction;","select direction, count(*) as n
+from marts.fct_volume_anomalies
+where entity_type = 'coin'
+group by direction"
+q20,medium,Which coin had the most volume spikes flagged?,wrong_result,row count 0 vs gold 1,wrong_result,row count 0 vs gold 1,1,3.34,"SELECT 
+    d.coin_name,
+    COUNT(v.entity_id) AS spike_count
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+JOIN 
+    marts.fct_volume_anomalies v ON v.entity_type = 'coin' AND v.entity_id = f.coin_id AND v.direction = 'spike'
+WHERE 
+    v.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+GROUP BY 
+    d.coin_name
+ORDER BY 
+    spike_count DESC
+LIMIT 1;","SELECT 
+    d.coin_name,
+    COUNT(v.entity_id) AS spike_count
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+JOIN 
+    marts.fct_volume_anomalies v ON v.entity_type = 'coin' AND v.entity_id = f.coin_id AND v.direction = 'spike'
+WHERE 
+    v.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+GROUP BY 
+    d.coin_name
+ORDER BY 
+    spike_count DESC
+LIMIT 1;","select d.coin_name
+from marts.fct_volume_anomalies a join marts.dim_coin d on d.coin_id = a.entity_id
+where a.entity_type = 'coin' and a.direction = 'spike'
+group by d.coin_name
+order by count(*) desc
+limit 1"
+q21,medium,What was the average share of core volume coming from stablecoins across all complete days?,correct,,correct,,1,0.96,"SELECT AVG(stablecoin_volume_share) AS avg_stablecoin_volume_share
+FROM marts.fct_market_daily
+WHERE is_complete_day = TRUE;","SELECT AVG(stablecoin_volume_share) AS avg_stablecoin_volume_share
+FROM marts.fct_market_daily
+WHERE is_complete_day = TRUE;","select avg(stablecoin_volume_share) as avg_stablecoin_share
+from marts.fct_market_daily
+where is_complete_day"
+q22,medium,Which day had the highest core market 24h volume?,correct,,correct,,1,1.12,"SELECT obs_date, core_volume_24h_usd
+FROM marts.fct_market_daily
+ORDER BY core_volume_24h_usd DESC
+LIMIT 1;","SELECT obs_date, core_volume_24h_usd
+FROM marts.fct_market_daily
+ORDER BY core_volume_24h_usd DESC
+LIMIT 1;","select obs_date
+from marts.fct_market_daily
+order by core_volume_24h_usd desc
+limit 1"
+q23,medium,How many meme coins are in the top 100 by latest market cap rank?,correct,,correct,,1,1.56,"SELECT COUNT(*) AS num_meme_coins
+FROM marts.dim_coin d
+JOIN marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE d.sector = 'meme' AND f.market_cap_rank <= 100;","SELECT COUNT(*) AS num_meme_coins
+FROM marts.dim_coin d
+JOIN marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE d.sector = 'meme' AND f.market_cap_rank <= 100;","select count(*) as n_meme
+from marts.dim_coin
+where sector = 'meme' and latest_market_cap_rank <= 100"
+q24,medium,Which 5 coins are furthest below their all-time high?,exec_error,"Binder Error: Table ""d"" does not have a column named ""price_usd""",wrong_result,values differ,2,5.37,"SELECT 
+    d.coin_name,
+    d.symbol,
+    d.ath_usd,
+    f.price_usd,
+    d.pct_from_ath
+FROM 
+    marts.dim_coin d
+JOIN 
+    marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    d.pct_from_ath DESC
+LIMIT 5;","SELECT 
+    d.coin_name,
+    d.symbol,
+    d.ath_usd,
+    d.price_usd,
+    d.pct_from_ath
+FROM 
+    marts.dim_coin d
+JOIN 
+    marts.fct_coin_daily f ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+ORDER BY 
+    d.pct_from_ath DESC
+LIMIT 5;","select coin_name
+from marts.dim_coin
+where pct_from_ath is not null
+order by pct_from_ath asc
+limit 5"
+q25,medium,What was the average 1-day return of Bitcoin on weekends versus weekdays?,wrong_result,row count 1 vs gold 2,wrong_result,row count 1 vs gold 2,1,2.96,"SELECT 
+    AVG(CASE WHEN d.is_weekend THEN f.return_1d ELSE NULL END) AS avg_return_weekends,
+    AVG(CASE WHEN NOT d.is_weekend THEN f.return_1d ELSE NULL END) AS avg_return_weekdays
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin c ON c.coin_id = f.coin_id
+JOIN 
+    marts.dim_date d ON d.date_day = f.obs_date
+WHERE 
+    c.coin_name = 'Bitcoin';","SELECT 
+    AVG(CASE WHEN d.is_weekend THEN f.return_1d ELSE NULL END) AS avg_return_weekends,
+    AVG(CASE WHEN NOT d.is_weekend THEN f.return_1d ELSE NULL END) AS avg_return_weekdays
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin c ON c.coin_id = f.coin_id
+JOIN 
+    marts.dim_date d ON d.date_day = f.obs_date
+WHERE 
+    c.coin_name = 'Bitcoin';","select dd.is_weekend, avg(f.return_1d) as avg_return_1d
+from marts.fct_coin_daily f join marts.dim_date dd on dd.date_day = f.obs_date
+where f.coin_id = 'bitcoin'
+group by dd.is_weekend"
+q26,medium,What was Ethereum's total 24h volume summed by month?,wrong_result,values differ,wrong_result,values differ,1,2.65,"SELECT 
+    d.month, 
+    SUM(f.volume_24h_usd) AS total_volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin c ON c.coin_id = f.coin_id
+JOIN 
+    marts.dim_date d ON d.date_day = f.obs_date
+WHERE 
+    c.symbol = 'eth'
+GROUP BY 
+    d.month
+ORDER BY 
+    d.month;","SELECT 
+    d.month, 
+    SUM(f.volume_24h_usd) AS total_volume_24h_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin c ON c.coin_id = f.coin_id
+JOIN 
+    marts.dim_date d ON d.date_day = f.obs_date
+WHERE 
+    c.symbol = 'eth'
+GROUP BY 
+    d.month
+ORDER BY 
+    d.month;","select dd.year_month, sum(f.volume_24h_usd) as total_volume_usd
+from marts.fct_coin_daily f join marts.dim_date dd on dd.date_day = f.obs_date
+where f.coin_id = 'ethereum'
+group by dd.year_month"
+q27,medium,On how many days were more than half of the core coins up?,correct,,correct,,1,1.02,"SELECT COUNT(obs_date) AS days_more_than_half_core_coins_up
+FROM marts.fct_market_daily
+WHERE pct_gainers > 0.5;","SELECT COUNT(obs_date) AS days_more_than_half_core_coins_up
+FROM marts.fct_market_daily
+WHERE pct_gainers > 0.5;",select count(*) as n_days from marts.fct_market_daily where pct_gainers > 0.5
+q28,medium,Which coins in the defi sector had a positive 7-day return on the latest day?,wrong_result,row count 1000 vs gold 12,wrong_result,row count 1000 vs gold 12,1,1.87,"SELECT d.coin_name, d.symbol, f.return_7d
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.sector = 'defi' AND f.return_7d > 0
+ORDER BY f.return_7d DESC;","SELECT d.coin_name, d.symbol, f.return_7d
+FROM marts.fct_coin_daily f
+JOIN marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE d.sector = 'defi' AND f.return_7d > 0
+ORDER BY f.return_7d DESC;","select d.coin_name
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+  and d.sector = 'defi' and f.return_7d > 0"
+q29,medium,What is the median 24h volume to market cap ratio across coins on the latest day?,correct,,correct,,1,1.75,"SELECT 
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY volume_to_mcap) AS median_volume_to_mcap_ratio
+FROM 
+    marts.fct_coin_daily
+WHERE 
+    obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","SELECT 
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY volume_to_mcap) AS median_volume_to_mcap_ratio
+FROM 
+    marts.fct_coin_daily
+WHERE 
+    obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","select median(volume_to_mcap) as median_turnover
+from marts.fct_coin_daily
+where obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q30,medium,How many coins were flagged with a volume anomaly on the latest day?,correct,,correct,,1,1.38,"SELECT COUNT(*) AS num_anomalous_coins
+FROM marts.fct_volume_anomalies
+WHERE obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+  AND entity_type = 'coin';","SELECT COUNT(*) AS num_anomalous_coins
+FROM marts.fct_volume_anomalies
+WHERE obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+  AND entity_type = 'coin';","select count(*) as n_flagged
+from marts.fct_volume_anomalies
+where entity_type = 'coin'
+  and obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q31,hard,"Which sector had the highest average 7-day return on the latest day, excluding stablecoins?",correct,,correct,,1,2.9,"SELECT 
+    d.sector, 
+    AVG(f.return_7d) AS avg_7d_return
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+    AND d.is_stablecoin = FALSE
+GROUP BY 
+    d.sector
+ORDER BY 
+    avg_7d_return DESC
+LIMIT 1;","SELECT 
+    d.sector, 
+    AVG(f.return_7d) AS avg_7d_return
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+    AND d.is_stablecoin = FALSE
+GROUP BY 
+    d.sector
+ORDER BY 
+    avg_7d_return DESC
+LIMIT 1;","select d.sector
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+  and d.sector <> 'stablecoin' and f.return_7d is not null
+group by d.sector
+order by avg(f.return_7d) desc
+limit 1"
+q32,hard,What was Bitcoin's price change in percent over the last 30 days of data (latest day vs 30 days earlier)?,wrong_result,row count 150 vs gold 1,wrong_result,row count 150 vs gold 1,1,2.82,"SELECT 
+    (f_latest.price_usd / f_30d.price_usd - 1) * 100 AS price_change_pct
+FROM 
+    marts.fct_coin_daily f_latest
+JOIN 
+    marts.fct_coin_daily f_30d ON f_30d.coin_id = f_latest.coin_id AND f_30d.obs_date = f_latest.obs_date - INTERVAL '30 days'
+WHERE 
+    f_latest.coin_id = 'bitcoin';","SELECT 
+    (f_latest.price_usd / f_30d.price_usd - 1) * 100 AS price_change_pct
+FROM 
+    marts.fct_coin_daily f_latest
+JOIN 
+    marts.fct_coin_daily f_30d ON f_30d.coin_id = f_latest.coin_id AND f_30d.obs_date = f_latest.obs_date - INTERVAL '30 days'
+WHERE 
+    f_latest.coin_id = 'bitcoin';","select 100 * (max(case when obs_date = m.d then price_usd end)
+            / max(case when obs_date = m.d - 30 then price_usd end) - 1) as pct_change
+from marts.fct_coin_daily, (select max(obs_date) as d from marts.fct_coin_daily) m
+where coin_id = 'bitcoin'"
+q33,hard,"For each sector among core coins, what was the average daily volume over the last 7 days of data?",wrong_result,values differ,wrong_result,values differ,1,2.76,"SELECT 
+    d.sector,
+    AVG(f.volume_7d_avg_usd) AS avg_volume_7d_avg_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date >= (SELECT MAX(obs_date) - INTERVAL '7 days' FROM marts.fct_coin_daily)
+    AND d.is_core_universe
+GROUP BY 
+    d.sector;","SELECT 
+    d.sector,
+    AVG(f.volume_7d_avg_usd) AS avg_volume_7d_avg_usd
+FROM 
+    marts.fct_coin_daily f
+JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+WHERE 
+    f.obs_date >= (SELECT MAX(obs_date) - INTERVAL '7 days' FROM marts.fct_coin_daily)
+    AND d.is_core_universe
+GROUP BY 
+    d.sector;","select sector, avg(day_volume) as avg_daily_volume_usd
+from (
+  select d.sector, f.obs_date, sum(f.volume_24h_usd) as day_volume
+  from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+  where d.is_core_universe
+    and f.obs_date > (select max(obs_date) from marts.fct_coin_daily) - 7
+  group by d.sector, f.obs_date
+) t
+group by sector"
+q34,hard,"Which 3 coins had the most volatile daily returns (highest standard deviation of 1-day return) over the whole period, among core coins?",correct,,correct,,1,4.17,"WITH core_coin_returns AS (
+  SELECT
+    f.coin_id,
+    f.return_1d
+  FROM
+    marts.fct_coin_daily f
+  JOIN
+    marts.dim_coin d ON d.coin_id = f.coin_id
+  WHERE
+    d.is_core_universe
+),
+volatility AS (
+  SELECT
+    coin_id,
+    STDDEV(return_1d) AS std_dev
+  FROM
+    core_coin_returns
+  GROUP BY
+    coin_id
+)
+SELECT
+  d.coin_name,
+  d.symbol,
+  v.std_dev
+FROM
+  volatility v
+JOIN
+  marts.dim_coin d ON d.coin_id = v.coin_id
+ORDER BY
+  v.std_dev DESC
+LIMIT 3;","WITH core_coin_returns AS (
+  SELECT
+    f.coin_id,
+    f.return_1d
+  FROM
+    marts.fct_coin_daily f
+  JOIN
+    marts.dim_coin d ON d.coin_id = f.coin_id
+  WHERE
+    d.is_core_universe
+),
+volatility AS (
+  SELECT
+    coin_id,
+    STDDEV(return_1d) AS std_dev
+  FROM
+    core_coin_returns
+  GROUP BY
+    coin_id
+)
+SELECT
+  d.coin_name,
+  d.symbol,
+  v.std_dev
+FROM
+  volatility v
+JOIN
+  marts.dim_coin d ON d.coin_id = v.coin_id
+ORDER BY
+  v.std_dev DESC
+LIMIT 3;","select d.coin_name
+from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+where d.is_core_universe
+group by d.coin_name
+order by stddev_samp(f.return_1d) desc
+limit 3"
+q35,hard,What was the correlation between Bitcoin's and Ethereum's daily returns?,correct,,correct,,1,3.44,"SELECT 
+    corr(f1.return_1d, f2.return_1d) AS correlation_between_bitcoin_and_ethereum
+FROM 
+    marts.fct_coin_daily f1
+JOIN 
+    marts.fct_coin_daily f2
+ON 
+    f1.obs_date = f2.obs_date
+JOIN 
+    marts.dim_coin d1 ON d1.coin_id = f1.coin_id
+JOIN 
+    marts.dim_coin d2 ON d2.coin_id = f2.coin_id
+WHERE 
+    d1.coin_name = 'Bitcoin' AND d2.coin_name = 'Ethereum';","SELECT 
+    corr(f1.return_1d, f2.return_1d) AS correlation_between_bitcoin_and_ethereum
+FROM 
+    marts.fct_coin_daily f1
+JOIN 
+    marts.fct_coin_daily f2
+ON 
+    f1.obs_date = f2.obs_date
+JOIN 
+    marts.dim_coin d1 ON d1.coin_id = f1.coin_id
+JOIN 
+    marts.dim_coin d2 ON d2.coin_id = f2.coin_id
+WHERE 
+    d1.coin_name = 'Bitcoin' AND d2.coin_name = 'Ethereum';","select corr(b.return_1d, e.return_1d) as btc_eth_corr
+from marts.fct_coin_daily b
+join marts.fct_coin_daily e on e.obs_date = b.obs_date
+where b.coin_id = 'bitcoin' and e.coin_id = 'ethereum'"
+q36,hard,How many distinct coins had at least one volume spike in the last 30 days of data?,wrong_result,values differ,wrong_result,values differ,1,2.12,"SELECT COUNT(DISTINCT entity_id) AS distinct_coins_with_volume_spike
+FROM marts.fct_volume_anomalies
+WHERE obs_date BETWEEN (SELECT MAX(obs_date) - INTERVAL '30 days' FROM marts.fct_coin_daily) AND (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+  AND direction = 'spike';","SELECT COUNT(DISTINCT entity_id) AS distinct_coins_with_volume_spike
+FROM marts.fct_volume_anomalies
+WHERE obs_date BETWEEN (SELECT MAX(obs_date) - INTERVAL '30 days' FROM marts.fct_coin_daily) AND (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+  AND direction = 'spike';","select count(distinct entity_id) as n_coins
+from marts.fct_volume_anomalies
+where entity_type = 'coin' and direction = 'spike'
+  and obs_date > (select max(obs_date) from marts.fct_coin_daily) - 30"
+q37,hard,What share of the total global market cap did the core top-100 coins make up on the latest day?,correct,,correct,,1,1.31,"SELECT core_market_cap_usd / global_market_cap_usd AS core_market_cap_pct
+FROM marts.fct_market_daily
+WHERE obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","SELECT core_market_cap_usd / global_market_cap_usd AS core_market_cap_pct
+FROM marts.fct_market_daily
+WHERE obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily);","select core_market_cap_usd / global_market_cap_usd as core_share
+from marts.fct_market_daily
+where obs_date = (select max(obs_date) from marts.fct_coin_daily)"
+q38,hard,Which week had the largest average core market volume? Give the week start.,correct,,correct,,1,2.73,"SELECT 
+    dim_date.week_start,
+    AVG(marts.fct_market_daily.core_volume_24h_usd) AS avg_core_volume
+FROM 
+    marts.fct_market_daily
+JOIN 
+    marts.dim_date ON marts.fct_market_daily.obs_date = marts.dim_date.date_day
+WHERE 
+    marts.fct_market_daily.is_complete_day
+GROUP BY 
+    dim_date.week_start
+ORDER BY 
+    avg_core_volume DESC
+LIMIT 1;","SELECT 
+    dim_date.week_start,
+    AVG(marts.fct_market_daily.core_volume_24h_usd) AS avg_core_volume
+FROM 
+    marts.fct_market_daily
+JOIN 
+    marts.dim_date ON marts.fct_market_daily.obs_date = marts.dim_date.date_day
+WHERE 
+    marts.fct_market_daily.is_complete_day
+GROUP BY 
+    dim_date.week_start
+ORDER BY 
+    avg_core_volume DESC
+LIMIT 1;","select dd.week_start
+from marts.fct_market_daily m join marts.dim_date dd on dd.date_day = m.obs_date
+where m.is_complete_day
+group by dd.week_start
+order by avg(m.core_volume_24h_usd) desc
+limit 1"
+q39,hard,What is the longest streak of consecutive up days for Bitcoin?,exec_error,"Binder Error: Referenced table ""f"" not found!",wrong_result,values differ,2,11.66,"WITH latest_obs_date AS (
+  SELECT MAX(obs_date) AS latest_date FROM marts.fct_coin_daily
+),
+btc_data AS (
+  SELECT 
+    obs_date,
+    return_1d
+  FROM 
+    marts.fct_coin_daily f
+  JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+  WHERE 
+    d.coin_name = 'Bitcoin'
+    AND f.obs_date = (SELECT latest_date FROM latest_obs_date)
+)
+SELECT 
+  MAX(streak) AS longest_streak_of_up_days
+FROM (
+  SELECT 
+    obs_date,
+    return_1d,
+    CASE 
+      WHEN return_1d > 0 THEN 1
+      ELSE 0
+    END AS up_day,
+    SUM(CASE WHEN return_1d > 0 THEN 1 ELSE 0 END) OVER (ORDER BY obs_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS streak
+  FROM 
+    btc_data
+) subquery
+WHERE 
+  up_day = 1;","WITH latest_obs_date AS (
+  SELECT MAX(obs_date) AS latest_date FROM marts.fct_coin_daily
+),
+btc_data AS (
+  SELECT 
+    obs_date,
+    return_1d
+  FROM 
+    marts.fct_coin_daily
+  JOIN 
+    marts.dim_coin d ON d.coin_id = f.coin_id
+  WHERE 
+    d.coin_name = 'Bitcoin'
+    AND obs_date = (SELECT latest_date FROM latest_obs_date)
+)
+SELECT 
+  MAX(streak) AS longest_streak_of_up_days
+FROM (
+  SELECT 
+    obs_date,
+    return_1d,
+    CASE 
+      WHEN return_1d > 0 THEN 1
+      ELSE 0
+    END AS up_day,
+    SUM(CASE WHEN return_1d > 0 THEN 1 ELSE 0 END) OVER (ORDER BY obs_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS streak
+  FROM 
+    btc_data
+) subquery
+WHERE 
+  up_day = 1;","with flagged as (
+  select obs_date, return_1d > 0 as up,
+         row_number() over (order by obs_date)
+       - row_number() over (partition by return_1d > 0 order by obs_date) as grp
+  from marts.fct_coin_daily
+  where coin_id = 'bitcoin' and return_1d is not null
+)
+select max(n) as longest_up_streak
+from (select grp, count(*) as n from flagged where up group by grp) t"
+q40,hard,"Among non-stablecoins in the core universe, which coin's market cap grew the most in percent between the first and the latest day of data?",correct,,correct,,1,6.62,"WITH latest_data AS (
+  SELECT
+    coin_id,
+    market_cap_usd,
+    obs_date
+  FROM
+    marts.fct_coin_daily
+  WHERE
+    obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+),
+first_data AS (
+  SELECT
+    coin_id,
+    market_cap_usd,
+    obs_date
+  FROM
+    marts.fct_coin_daily
+  WHERE
+    obs_date = (SELECT MIN(obs_date) FROM marts.fct_coin_daily)
+),
+non_stablecoins AS (
+  SELECT
+    coin_id
+  FROM
+    marts.dim_coin
+  WHERE
+    is_stablecoin = FALSE
+)
+SELECT
+  d.coin_name,
+  ((l.market_cap_usd - f.market_cap_usd) / f.market_cap_usd) * 100 AS growth_percent
+FROM
+  latest_data l
+JOIN
+  first_data f ON l.coin_id = f.coin_id
+JOIN
+  non_stablecoins ns ON l.coin_id = ns.coin_id
+JOIN
+  marts.dim_coin d ON l.coin_id = d.coin_id
+ORDER BY
+  growth_percent DESC
+LIMIT 1;","WITH latest_data AS (
+  SELECT
+    coin_id,
+    market_cap_usd,
+    obs_date
+  FROM
+    marts.fct_coin_daily
+  WHERE
+    obs_date = (SELECT MAX(obs_date) FROM marts.fct_coin_daily)
+),
+first_data AS (
+  SELECT
+    coin_id,
+    market_cap_usd,
+    obs_date
+  FROM
+    marts.fct_coin_daily
+  WHERE
+    obs_date = (SELECT MIN(obs_date) FROM marts.fct_coin_daily)
+),
+non_stablecoins AS (
+  SELECT
+    coin_id
+  FROM
+    marts.dim_coin
+  WHERE
+    is_stablecoin = FALSE
+)
+SELECT
+  d.coin_name,
+  ((l.market_cap_usd - f.market_cap_usd) / f.market_cap_usd) * 100 AS growth_percent
+FROM
+  latest_data l
+JOIN
+  first_data f ON l.coin_id = f.coin_id
+JOIN
+  non_stablecoins ns ON l.coin_id = ns.coin_id
+JOIN
+  marts.dim_coin d ON l.coin_id = d.coin_id
+ORDER BY
+  growth_percent DESC
+LIMIT 1;","with b as (
+  select min(obs_date) as d0, max(obs_date) as d1 from marts.fct_coin_daily
+)
+select d.coin_name
+from marts.fct_coin_daily f
+join marts.dim_coin d using (coin_id)
+cross join b
+where d.is_core_universe and not d.is_stablecoin
+group by d.coin_name
+having max(case when f.obs_date = b.d0 then f.market_cap_usd end) is not null
+   and max(case when f.obs_date = b.d1 then f.market_cap_usd end) is not null
+order by max(case when f.obs_date = b.d1 then f.market_cap_usd end)
+       / max(case when f.obs_date = b.d0 then f.market_cap_usd end) desc
+limit 1"

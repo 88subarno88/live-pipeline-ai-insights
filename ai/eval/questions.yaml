@@ -1,0 +1,377 @@
+# Question -> gold SQL pairs for execution-accuracy evaluation.
+# "latest day" always means max(obs_date) in marts.fct_coin_daily.
+# ordered: true means row order is part of the answer (top-N questions).
+# Gold returns exactly what the question asks for ("which coin?" -> the name
+# only; "which coin and how much?" -> both). The evaluator allows extra
+# predicted columns, so a model that also returns the metric is not penalised.
+
+- id: q01
+  difficulty: easy
+  question: What is the latest date in the data?
+  gold_sql: select max(obs_date) as latest_date from marts.fct_coin_daily
+
+- id: q02
+  difficulty: easy
+  question: How many coins are in the coin dimension?
+  gold_sql: select count(*) as n_coins from marts.dim_coin
+
+- id: q03
+  difficulty: easy
+  question: How many coins are stablecoins?
+  gold_sql: select count(*) as n_stablecoins from marts.dim_coin where is_stablecoin
+
+- id: q04
+  difficulty: easy
+  question: List the 5 largest coins by latest market cap rank, with their rank.
+  ordered: true
+  gold_sql: |
+    select coin_name, latest_market_cap_rank
+    from marts.dim_coin
+    where latest_market_cap_rank is not null
+    order by latest_market_cap_rank
+    limit 5
+
+- id: q05
+  difficulty: easy
+  question: What was Bitcoin's price on the latest day?
+  gold_sql: |
+    select price_usd from marts.fct_coin_daily
+    where coin_id = 'bitcoin'
+      and obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q06
+  difficulty: easy
+  question: What was BTC dominance on the latest day?
+  gold_sql: |
+    select btc_dominance_pct from marts.fct_market_daily
+    where obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q07
+  difficulty: easy
+  question: How many coins are in each sector?
+  gold_sql: select sector, count(*) as n_coins from marts.dim_coin group by sector
+
+- id: q08
+  difficulty: easy
+  question: What was the total global crypto market cap on the latest day?
+  gold_sql: |
+    select global_market_cap_usd from marts.fct_market_daily
+    where obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q09
+  difficulty: easy
+  question: Which coins have no maximum supply cap? Give the count.
+  gold_sql: select count(*) as n_uncapped from marts.dim_coin where max_supply is null
+
+- id: q10
+  difficulty: easy
+  question: What is Ethereum's all-time-high price?
+  gold_sql: select ath_usd from marts.dim_coin where coin_id = 'ethereum'
+
+- id: q11
+  difficulty: medium
+  question: Which 5 coins had the highest 24h trading volume on the latest day?
+  ordered: true
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+    order by f.volume_24h_usd desc
+    limit 5
+
+- id: q12
+  difficulty: medium
+  question: Which 5 non-stablecoins had the highest 24h volume on the latest day?
+  ordered: true
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+      and not d.is_stablecoin
+    order by f.volume_24h_usd desc
+    limit 5
+
+- id: q13
+  difficulty: medium
+  question: Which coin had the biggest 1-day price gain on the latest day, and how much?
+  ordered: true
+  gold_sql: |
+    select d.coin_name, f.return_1d
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+      and f.return_1d is not null
+    order by f.return_1d desc
+    limit 1
+
+- id: q14
+  difficulty: medium
+  question: Show the 3 worst performing coins over the last 7 days as of the latest day.
+  ordered: true
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+      and f.return_7d is not null
+    order by f.return_7d asc
+    limit 3
+
+- id: q15
+  difficulty: medium
+  question: What was the total 24h volume per sector on the latest day?
+  gold_sql: |
+    select d.sector, sum(f.volume_24h_usd) as total_volume_usd
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+    group by d.sector
+
+- id: q16
+  difficulty: medium
+  question: What was Bitcoin's average daily price over the last 30 days of data?
+  gold_sql: |
+    select avg(price_usd) as avg_price_usd
+    from marts.fct_coin_daily
+    where coin_id = 'bitcoin'
+      and obs_date > (select max(obs_date) from marts.fct_coin_daily) - 30
+
+- id: q17
+  difficulty: medium
+  question: On how many days did Bitcoin's price go up?
+  gold_sql: select count(*) as up_days from marts.fct_coin_daily where coin_id = 'bitcoin' and return_1d > 0
+
+- id: q18
+  difficulty: medium
+  question: What was the highest price Solana reached in the data, and on which day?
+  ordered: true
+  gold_sql: |
+    select obs_date, price_usd
+    from marts.fct_coin_daily
+    where coin_id = 'solana'
+    order by price_usd desc
+    limit 1
+
+- id: q19
+  difficulty: medium
+  question: How many volume anomalies were flagged for coins in total, split by spike and drop?
+  gold_sql: |
+    select direction, count(*) as n
+    from marts.fct_volume_anomalies
+    where entity_type = 'coin'
+    group by direction
+
+- id: q20
+  difficulty: medium
+  question: Which coin had the most volume spikes flagged?
+  ordered: true
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_volume_anomalies a join marts.dim_coin d on d.coin_id = a.entity_id
+    where a.entity_type = 'coin' and a.direction = 'spike'
+    group by d.coin_name
+    order by count(*) desc
+    limit 1
+
+- id: q21
+  difficulty: medium
+  question: What was the average share of core volume coming from stablecoins across all complete days?
+  gold_sql: |
+    select avg(stablecoin_volume_share) as avg_stablecoin_share
+    from marts.fct_market_daily
+    where is_complete_day
+
+- id: q22
+  difficulty: medium
+  question: Which day had the highest core market 24h volume?
+  ordered: true
+  gold_sql: |
+    select obs_date
+    from marts.fct_market_daily
+    order by core_volume_24h_usd desc
+    limit 1
+
+- id: q23
+  difficulty: medium
+  question: How many meme coins are in the top 100 by latest market cap rank?
+  gold_sql: |
+    select count(*) as n_meme
+    from marts.dim_coin
+    where sector = 'meme' and latest_market_cap_rank <= 100
+
+- id: q24
+  difficulty: medium
+  question: Which 5 coins are furthest below their all-time high?
+  ordered: true
+  gold_sql: |
+    select coin_name
+    from marts.dim_coin
+    where pct_from_ath is not null
+    order by pct_from_ath asc
+    limit 5
+
+- id: q25
+  difficulty: medium
+  question: What was the average 1-day return of Bitcoin on weekends versus weekdays?
+  gold_sql: |
+    select dd.is_weekend, avg(f.return_1d) as avg_return_1d
+    from marts.fct_coin_daily f join marts.dim_date dd on dd.date_day = f.obs_date
+    where f.coin_id = 'bitcoin'
+    group by dd.is_weekend
+
+- id: q26
+  difficulty: medium
+  question: What was Ethereum's total 24h volume summed by month?
+  gold_sql: |
+    select dd.year_month, sum(f.volume_24h_usd) as total_volume_usd
+    from marts.fct_coin_daily f join marts.dim_date dd on dd.date_day = f.obs_date
+    where f.coin_id = 'ethereum'
+    group by dd.year_month
+
+- id: q27
+  difficulty: medium
+  question: On how many days were more than half of the core coins up?
+  gold_sql: select count(*) as n_days from marts.fct_market_daily where pct_gainers > 0.5
+
+- id: q28
+  difficulty: medium
+  question: Which coins in the defi sector had a positive 7-day return on the latest day?
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+      and d.sector = 'defi' and f.return_7d > 0
+
+- id: q29
+  difficulty: medium
+  question: What is the median 24h volume to market cap ratio across coins on the latest day?
+  gold_sql: |
+    select median(volume_to_mcap) as median_turnover
+    from marts.fct_coin_daily
+    where obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q30
+  difficulty: medium
+  question: How many coins were flagged with a volume anomaly on the latest day?
+  gold_sql: |
+    select count(*) as n_flagged
+    from marts.fct_volume_anomalies
+    where entity_type = 'coin'
+      and obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q31
+  difficulty: hard
+  question: Which sector had the highest average 7-day return on the latest day, excluding stablecoins?
+  ordered: true
+  gold_sql: |
+    select d.sector
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where f.obs_date = (select max(obs_date) from marts.fct_coin_daily)
+      and d.sector <> 'stablecoin' and f.return_7d is not null
+    group by d.sector
+    order by avg(f.return_7d) desc
+    limit 1
+
+- id: q32
+  difficulty: hard
+  question: What was Bitcoin's price change in percent over the last 30 days of data (latest day vs 30 days earlier)?
+  gold_sql: |
+    select 100 * (max(case when obs_date = m.d then price_usd end)
+                / max(case when obs_date = m.d - 30 then price_usd end) - 1) as pct_change
+    from marts.fct_coin_daily, (select max(obs_date) as d from marts.fct_coin_daily) m
+    where coin_id = 'bitcoin'
+
+- id: q33
+  difficulty: hard
+  question: For each sector among core coins, what was the average daily volume over the last 7 days of data?
+  gold_sql: |
+    select sector, avg(day_volume) as avg_daily_volume_usd
+    from (
+      select d.sector, f.obs_date, sum(f.volume_24h_usd) as day_volume
+      from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+      where d.is_core_universe
+        and f.obs_date > (select max(obs_date) from marts.fct_coin_daily) - 7
+      group by d.sector, f.obs_date
+    ) t
+    group by sector
+
+- id: q34
+  difficulty: hard
+  question: Which 3 coins had the most volatile daily returns (highest standard deviation of 1-day return) over the whole period, among core coins?
+  ordered: true
+  gold_sql: |
+    select d.coin_name
+    from marts.fct_coin_daily f join marts.dim_coin d using (coin_id)
+    where d.is_core_universe
+    group by d.coin_name
+    order by stddev_samp(f.return_1d) desc
+    limit 3
+
+- id: q35
+  difficulty: hard
+  question: What was the correlation between Bitcoin's and Ethereum's daily returns?
+  gold_sql: |
+    select corr(b.return_1d, e.return_1d) as btc_eth_corr
+    from marts.fct_coin_daily b
+    join marts.fct_coin_daily e on e.obs_date = b.obs_date
+    where b.coin_id = 'bitcoin' and e.coin_id = 'ethereum'
+
+- id: q36
+  difficulty: hard
+  question: How many distinct coins had at least one volume spike in the last 30 days of data?
+  gold_sql: |
+    select count(distinct entity_id) as n_coins
+    from marts.fct_volume_anomalies
+    where entity_type = 'coin' and direction = 'spike'
+      and obs_date > (select max(obs_date) from marts.fct_coin_daily) - 30
+
+- id: q37
+  difficulty: hard
+  question: What share of the total global market cap did the core top-100 coins make up on the latest day?
+  gold_sql: |
+    select core_market_cap_usd / global_market_cap_usd as core_share
+    from marts.fct_market_daily
+    where obs_date = (select max(obs_date) from marts.fct_coin_daily)
+
+- id: q38
+  difficulty: hard
+  question: Which week had the largest average core market volume? Give the week start.
+  ordered: true
+  gold_sql: |
+    select dd.week_start
+    from marts.fct_market_daily m join marts.dim_date dd on dd.date_day = m.obs_date
+    where m.is_complete_day
+    group by dd.week_start
+    order by avg(m.core_volume_24h_usd) desc
+    limit 1
+
+- id: q39
+  difficulty: hard
+  question: What is the longest streak of consecutive up days for Bitcoin?
+  gold_sql: |
+    with flagged as (
+      select obs_date, return_1d > 0 as up,
+             row_number() over (order by obs_date)
+           - row_number() over (partition by return_1d > 0 order by obs_date) as grp
+      from marts.fct_coin_daily
+      where coin_id = 'bitcoin' and return_1d is not null
+    )
+    select max(n) as longest_up_streak
+    from (select grp, count(*) as n from flagged where up group by grp) t
+
+- id: q40
+  difficulty: hard
+  question: Among non-stablecoins in the core universe, which coin's market cap grew the most in percent between the first and the latest day of data?
+  ordered: true
+  gold_sql: |
+    with b as (
+      select min(obs_date) as d0, max(obs_date) as d1 from marts.fct_coin_daily
+    )
+    select d.coin_name
+    from marts.fct_coin_daily f
+    join marts.dim_coin d using (coin_id)
+    cross join b
+    where d.is_core_universe and not d.is_stablecoin
+    group by d.coin_name
+    having max(case when f.obs_date = b.d0 then f.market_cap_usd end) is not null
+       and max(case when f.obs_date = b.d1 then f.market_cap_usd end) is not null
+    order by max(case when f.obs_date = b.d1 then f.market_cap_usd end)
+           / max(case when f.obs_date = b.d0 then f.market_cap_usd end) desc
+    limit 1

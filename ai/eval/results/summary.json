@@ -1,0 +1,24 @@
+{
+  "run_at": "2026-12-26 20:26 UTC",
+  "model": "qwen2.5-coder:7b",
+  "data_max_date": "2026-12-26",
+  "n_questions": 40,
+  "accuracy_first_try": 0.7,
+  "accuracy_with_repair": 0.7,
+  "by_difficulty": {
+    "easy": 0.9,
+    "hard": 0.6,
+    "medium": 0.65
+  },
+  "outcomes_final": {
+    "correct": 28,
+    "wrong_result": 11,
+    "exec_error": 1
+  },
+  "outcomes_first_try": {
+    "correct": 28,
+    "wrong_result": 9,
+    "exec_error": 3
+  },
+  "median_seconds": 1.81
+}
