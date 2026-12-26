@@ -1,6 +1,6 @@
 {
-  "exported_at_utc": "2026-12-26 20:20:13",
-  "newest_raw_load_utc": "2026-12-26 19:35:16",
+  "exported_at_utc": "2026-12-26 20:33:15",
+  "newest_raw_load_utc": "2026-12-26 20:30:48",
   "rows": {
     "dim_coin": 250,
     "dim_date": 180,
@@ -9,13 +9,7 @@
     "fct_volume_anomalies": 258
   },
   "dbt_tests": {
-    "pass": 53,
-    "warn": 1
+    "pass": 54
   },
-  "dbt_non_passing": [
-    {
-      "test": "assert_core_mcap_below_global",
-      "status": "warn"
-    }
-  ]
+  "dbt_non_passing": []
 }
