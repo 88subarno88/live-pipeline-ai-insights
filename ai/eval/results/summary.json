@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-26 20:26 UTC",
+  "run_at": "2026-12-26 20:35 UTC",
   "model": "qwen2.5-coder:7b",
   "data_max_date": "2026-12-26",
   "n_questions": 40,
@@ -20,5 +20,5 @@
     "wrong_result": 9,
     "exec_error": 3
   },
-  "median_seconds": 1.81
+  "median_seconds": 1.91
 }
