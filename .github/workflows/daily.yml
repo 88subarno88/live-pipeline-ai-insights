@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: data-writes
@@ -16,6 +17,8 @@ jobs:
   pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,11 +34,43 @@ jobs:
       - name: Load raw into DuckDB
         run: python -m ingest.load_raw
 
+      - name: dbt source freshness
+        working-directory: dbt_project
+        run: dbt source freshness --profiles-dir . || echo "freshness check reported stale sources"
+
+      - name: dbt build (models + tests)
+        id: dbt
+        working-directory: dbt_project
+        run: |
+          set +e
+          dbt build --profiles-dir .
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Export marts for the dashboard
+        run: python -m dashboard.export_marts
+
+      - name: Check alerts
+        id: alerts
+        run: python -m alerts.check_alerts
+
+      - name: Open a GitHub issue if alerts fired
+        if: steps.alerts.outputs.has_alerts == 'true'
+        run: |
+          gh label create data-alert --color D93F0B --description "Automated pipeline alert" --force
+          gh issue create \
+            --title "Data alert: ${{ steps.alerts.outputs.run_date }}" \
+            --body-file data/alerts/latest_alert.md \
+            --label data-alert
+
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw
+          git add data/raw data/marts data/alerts
           git commit -m "data: daily load $(date -u +%F)" || echo "nothing to commit"
           git pull --rebase
           git push
+
+      - name: Fail the run if dbt failed
+        if: steps.dbt.outputs.exit_code != '0'
+        run: exit 1
