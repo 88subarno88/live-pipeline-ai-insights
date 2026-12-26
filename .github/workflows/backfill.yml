@@ -33,8 +33,11 @@ jobs:
       - name: Snapshot first if none exists
         run: |
           if [ -z "$(ls data/raw/coin_markets 2>/dev/null)" ]; then python -m ingest.pull_daily; fi
-      - run: python -m ingest.backfill_history --top ${{ inputs.top }} --days ${{ inputs.days }}
-      - name: Commit raw data
+      - name: Backfill (saves every 10 coins, resumes on re-run)
+        timeout-minutes: 50
+        run: python -u -m ingest.backfill_history --top ${{ inputs.top }} --days ${{ inputs.days }}
+      - name: Commit raw data (also after a timeout, to keep partial progress)
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

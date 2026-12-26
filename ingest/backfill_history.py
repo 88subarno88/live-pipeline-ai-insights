@@ -52,9 +52,9 @@ def main() -> None:
     ap.add_argument("--days", type=int, default=BACKFILL_DAYS)
     args = ap.parse_args()
 
-    loaded_at = utc_now()
-    ids = top_coin_ids(args.top)
-    print(f"Backfilling {len(ids)} coins x {args.days} days")
+    done = already_backfilled()
+    ids = [c for c in top_coin_ids(args.top) if c not in done]
+    print(f"Backfilling {len(ids)} coins x {args.days} days ({len(done)} already done)")
     frames, failed = [], []
     for i, coin_id in enumerate(ids, 1):
         try:
@@ -63,9 +63,22 @@ def main() -> None:
         except Exception as exc:  # keep going: one delisted coin shouldn't kill the run
             failed.append(coin_id)
             print(f"  [{i}/{len(ids)}] {coin_id} FAILED: {exc}")
-    write_raw("coin_history", pd.concat(frames, ignore_index=True), loaded_at)
+        # Save in small batches: the free API is slow, and a timeout should
+        # not throw away everything fetched so far. Re-runs skip saved coins.
+        if len(frames) == 10 or (i == len(ids) and frames):
+            write_raw("coin_history", pd.concat(frames, ignore_index=True), utc_now())
+            frames = []
     if failed:
         print(f"Failed coins ({len(failed)}): {', '.join(failed)}")
+
+
+def already_backfilled() -> set[str]:
+    files = list((RAW_DIR / "coin_history").glob("*/*.parquet"))
+    if not files:
+        return set()
+    file_list = ", ".join(f"'{f}'" for f in files)
+    return {r[0] for r in duckdb.sql(
+        f"select distinct coin_id from read_parquet([{file_list}])").fetchall()}
 
 
 if __name__ == "__main__":
