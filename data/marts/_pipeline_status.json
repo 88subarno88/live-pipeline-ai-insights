@@ -1,12 +1,12 @@
 {
-  "exported_at_utc": "2026-12-29 08:23:03",
-  "newest_raw_load_utc": "2026-12-29 08:20:36",
+  "exported_at_utc": "2026-12-30 07:57:30",
+  "newest_raw_load_utc": "2026-12-30 07:55:02",
   "rows": {
-    "dim_coin": 255,
-    "dim_date": 183,
-    "fct_coin_daily": 18763,
-    "fct_market_daily": 183,
-    "fct_volume_anomalies": 260
+    "dim_coin": 257,
+    "dim_date": 184,
+    "fct_coin_daily": 19013,
+    "fct_market_daily": 184,
+    "fct_volume_anomalies": 261
   },
   "dbt_tests": {
     "pass": 54
