@@ -2,3 +2,4 @@ checked_at,obs_date,type,entity,detail
 2026-12-27 07:17:44,2026-12-27,volume_drop,coin:usdgo,"24h volume $3,511,362 = 0.2x its 28-day median (z=-3.0)"
 2026-12-27 07:17:44,2026-12-27,volume_drop,coin:usdy,"24h volume $399,823 = 0.1x its 28-day median (z=-3.0)"
 2026-12-30 07:57:30,2026-12-30,volume_spike,coin:cc,"24h volume $36,517,535 = 3.6x its 28-day median (z=+3.2)"
+2027-01-02 07:47:31,2027-01-02,volume_drop,coin:eurcv,"24h volume $2,065,381 = 0.1x its 28-day median (z=-4.5)"
